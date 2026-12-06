@@ -37,14 +37,26 @@
                             Catalogue
                         </a>
                     </li>
-                    <li>
-                        <a
-                            href="{{ path('app_category_index') }}"
-                            class="py-2 text-sm font-medium border-b-2 transition {{ route starts with 'app_category' ? 'text-white border-red-500' : 'text-gray-400 border-transparent hover:text-white' }}"
-                        >
-                            Catégories
-                        </a>
-                    </li>
+                    {% if is_granted('ROLE_USER') %}
+                        <li>
+                            <a
+                                href="{{ path('app_backlog_index') }}"
+                                class="py-2 text-sm font-medium border-b-2 transition {{ route starts with 'app_backlog' ? 'text-white border-red-500' : 'text-gray-400 border-transparent hover:text-white' }}"
+                            >
+                                Mon Backlog
+                            </a>
+                        </li>
+                    {% endif %}
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <li>
+                            <a
+                                href="{{ path('app_category_index') }}"
+                                class="py-2 text-sm font-medium border-b-2 transition {{ route starts with 'app_category' ? 'text-white border-red-500' : 'text-gray-400 border-transparent hover:text-white' }}"
+                            >
+                                Catégories
+                            </a>
+                        </li>
+                    {% endif %}
                     <li>
                         <a
                             href="/legacy/rapport"
@@ -53,14 +65,16 @@
                             Rapport
                         </a>
                     </li>
-                    <li>
-                        <a
-                            href="{{ path('app_game_new') }}"
-                            class="px-3.5 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition"
-                        >
-                            + Ajouter un jeu
-                        </a>
-                    </li>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <li>
+                            <a
+                                href="{{ path('app_game_new') }}"
+                                class="px-3.5 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition"
+                            >
+                                + Ajouter un jeu
+                            </a>
+                        </li>
+                    {% endif %}
                 </ul>
 
                 {# Zone Authentification desktop #}
@@ -116,24 +130,36 @@
         >
             Catalogue
         </a>
-        <a
-            href="{{ path('app_category_index') }}"
-            class="block px-3 py-2 rounded-lg text-sm font-medium {{ route starts with 'app_category' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800' }}"
-        >
-            Catégories
-        </a>
+        {% if is_granted('ROLE_USER') %}
+            <a
+                href="{{ path('app_backlog_index') }}"
+                class="block px-3 py-2 rounded-lg text-sm font-medium {{ route starts with 'app_backlog' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800' }}"
+            >
+                Mon Backlog
+            </a>
+        {% endif %}
+        {% if is_granted('ROLE_ADMIN') %}
+            <a
+                href="{{ path('app_category_index') }}"
+                class="block px-3 py-2 rounded-lg text-sm font-medium {{ route starts with 'app_category' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800' }}"
+            >
+                Catégories
+            </a>
+        {% endif %}
         <a
             href="/legacy/rapport"
             class="block px-3 py-2 rounded-lg text-sm font-medium {{ is_rapport ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800' }}"
         >
             Rapport
         </a>
-        <a
-            href="{{ path('app_game_new') }}"
-            class="block px-3 py-2 rounded-lg text-sm font-medium text-center text-white bg-red-600 hover:bg-red-700"
-        >
-            + Ajouter un jeu
-        </a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a
+                href="{{ path('app_game_new') }}"
+                class="block px-3 py-2 rounded-lg text-sm font-medium text-center text-white bg-red-600 hover:bg-red-700"
+            >
+                + Ajouter un jeu
+            </a>
+        {% endif %}
 
         {# Zone Authentification mobile #}
         <div class="pt-3 mt-3 border-t border-gray-800 space-y-2">

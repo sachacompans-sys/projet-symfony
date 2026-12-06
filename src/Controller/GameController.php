@@ -3,14 +3,21 @@
 namespace App\Controller;
 
 use App\Entity\Game;
+use App\Entity\Review;
+use App\Entity\User;
+use App\Entity\Backlog;
+use App\Form\BacklogType;
+use App\Repository\BacklogRepository;
+use App\Form\GameFormType;
+use App\Form\ReviewType;
 use App\Repository\GameRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\HttpFoundation\Request;
-use App\Form\GameFormType;
-use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class GameController extends AbstractController
 {
@@ -22,11 +29,48 @@ final class GameController extends AbstractController
         ]);
     }
 
-    #[Route('/catalogue/{id}', name: 'app_game_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(Game $game): Response
-    {
+    #[Route('/catalogue/{id}', name: 'app_game_show', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function show(
+        Game $game,
+        Request $request,
+        EntityManagerInterface $em,
+        BacklogRepository $backlogRepo
+    ): Response {
+        $review = new Review();
+        $form = $this->createForm(ReviewType::class, $review);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->denyAccessUnlessGranted('ROLE_USER');
+
+            /** @var User $user */
+            $user = $this->getUser();
+
+            $review->setGame($game);
+            $review->setAuthor($user);
+            $review->setCreatedAt(new \DateTimeImmutable());
+
+            $em->persist($review);
+            $em->flush();
+
+            $this->addFlash('success', 'Votre avis a bien été publié.');
+
+            return $this->redirectToRoute('app_game_show', ['id' => $game->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $backlog = $this->getUser()
+            ? ($backlogRepo->findOneBy(['owner' => $this->getUser(), 'game' => $game]) ?? new Backlog())
+            : new Backlog();
+
+        $backlogForm = $this->createForm(BacklogType::class, $backlog, [
+            'action' => $this->generateUrl('app_backlog_add', ['id' => $game->getId()]),
+        ]);
+
         return $this->render('game/show.html.twig', [
             'game' => $game,
+            'reviewForm' => $form,
+            'backlogForm' => $backlogForm,
+            'inBacklog' => $backlog->getId() !== null,
         ]);
     }
 
@@ -40,26 +84,25 @@ final class GameController extends AbstractController
     }
 
     #[Route('/catalogue/nouveau', name: 'app_game_new', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function new(Request $request, EntityManagerInterface $em): Response
     {
         $game = new Game();
         $form = $this->createForm(GameFormType::class, $game);
-        // 1. Inspecte la requête : si POST, hydrate automatiquement $game
         $form->handleRequest($request);
-        // 2. Vérifie l'envoi ET toutes les contraintes #[Assert\...]
+
         if ($form->isSubmitted() && $form->isValid()) {
             $em->persist($game);
             $em->flush();
-            // 3. Pattern PRG (Post-Redirect-Get, code 303 compatible Turbo) + Flash
             $this->addFlash('success', 'Le jeu a bien été créé.');
             return $this->redirectToRoute('app_game_index', [], Response::HTTP_SEE_OTHER);
         }
-        // Symfony 8 convertit $form en FormView et renvoie 422 automatiquement si invalide
+
         return $this->render('game/new.html.twig', ['form' => $form]);
     }
 
-
     #[Route('/catalogue/{id}/modifier', name: 'app_game_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function edit(Game $game, Request $request, EntityManagerInterface $em): Response
     {
         $form = $this->createForm(GameFormType::class, $game);
@@ -84,6 +127,7 @@ final class GameController extends AbstractController
         requirements: ['id' => '\d+'],
         methods: ['POST']
     )]
+    #[IsGranted('ROLE_ADMIN')]
     public function delete(
         Game $game,
         Request $request,

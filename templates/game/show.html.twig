@@ -57,27 +57,117 @@
                         <p class="mt-2 text-sm leading-relaxed text-gray-300">{{ game.synopsis }}</p>
                     </div>
                 {% endif %}
-                <a
-                    href="{{ path('app_game_edit', {id: game.id}) }}"
-                    class="mt-6 p-4 rounded-xl block px-3 py-2 rounded-lg text-sm font-semibold text-center text-white bg-red-600 shadow-lg shadow-red-600/20 transition hover:bg-red-500"
-                >
-                    Modifier la fiche
-                </a>    
-                <form
-                    method="post"
-                    action="{{ path('app_game_delete', {id: game.id}) }}"
-                    onsubmit="return confirm('Supprimer définitivement ce jeu ?');"
-                >
-                    <input
-                        type="hidden"
-                        name="_token"
-                        value="{{ csrf_token('delete' ~ game.id) }}"
+
+                {# Encart Mon Backlog (Membres connectés) #}
+                {% if is_granted('ROLE_USER') %}
+                    <div class="mt-6 p-5 rounded-xl bg-gray-800/80 border border-white/10">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-300">
+                                🎮 {{ inBacklog ? 'Dans mon backlog' : 'Ajouter à mon backlog' }}
+                            </h2>
+                            <a href="{{ path('app_backlog_index') }}" class="text-xs text-red-400 hover:underline">
+                                Voir ma liste →
+                            </a>
+                        </div>
+                        {{ form_start(backlogForm, {'attr': {'class': 'space-y-3 text-sm text-gray-300'}}) }}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    {{ form_label(backlogForm.status) }}
+                                    {{ form_widget(backlogForm.status) }}
+                                    {{ form_errors(backlogForm.status) }}
+                                </div>
+                                <div>
+                                    {{ form_label(backlogForm.objectif) }}
+                                    {{ form_widget(backlogForm.objectif) }}
+                                    {{ form_errors(backlogForm.objectif) }}
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-2 px-4 rounded-lg text-sm font-semibold text-white bg-gray-700 hover:bg-gray-600 transition">
+                                {{ inBacklog ? 'Mettre à jour mon suivi' : '+ Ajouter à mon backlog' }}
+                            </button>
+                        {{ form_end(backlogForm) }}
+                    </div>
+                {% endif %}
+
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a
+                        href="{{ path('app_game_edit', {id: game.id}) }}"
+                        class="mt-6 p-4 rounded-xl block px-3 py-2 rounded-lg text-sm font-semibold text-center text-white bg-red-600 shadow-lg shadow-red-600/20 transition hover:bg-red-500"
                     >
-                    <button type="submit" class="mt-6 p-4 rounded-xl text-sm font-semibold text-center text-white bg-red-600 shadow-lg shadow-red-600/20 transition hover:bg-red-500">
-                        Supprimer
-                    </button>
-                </form>
-         
+                        Modifier la fiche
+                    </a>
+                    <form
+                        method="post"
+                        action="{{ path('app_game_delete', {id: game.id}) }}"
+                        onsubmit="return confirm('Supprimer définitivement ce jeu ?');"
+                    >
+                        <input
+                            type="hidden"
+                            name="_token"
+                            value="{{ csrf_token('delete' ~ game.id) }}"
+                        >
+                        <button type="submit" class="mt-6 p-4 rounded-xl text-sm font-semibold text-center text-white bg-red-600 shadow-lg shadow-red-600/20 transition hover:bg-red-500">
+                            Supprimer
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        {# Section Avis des joueurs #}
+        <div class="mt-8 rounded-2xl border border-gray-800 bg-gray-900 p-8 shadow-xl">
+            <h2 class="text-xl font-bold text-white">
+                Avis des joueurs ({{ game.reviews|length }})
+            </h2>
+
+            {% if is_granted('ROLE_USER') %}
+                <div class="mt-6 p-5 rounded-xl bg-gray-800/80 border border-white/10">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">
+                        Publier un avis
+                    </h3>
+                    {{ form_start(reviewForm, {'attr': {'class': 'space-y-4 text-sm text-gray-300'}}) }}
+                        <div>
+                            {{ form_label(reviewForm.rating) }}
+                            {{ form_widget(reviewForm.rating) }}
+                            {{ form_errors(reviewForm.rating) }}
+                        </div>
+                        <div>
+                            {{ form_label(reviewForm.commentaire) }}
+                            {{ form_widget(reviewForm.commentaire) }}
+                            {{ form_errors(reviewForm.commentaire) }}
+                        </div>
+                        <button
+                            type="submit"
+                            class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-red-600 shadow-lg shadow-red-600/20 transition hover:bg-red-500"
+                        >
+                            Envoyer mon avis
+                        </button>
+                    {{ form_end(reviewForm) }}
+                </div>
+            {% else %}
+                <p class="mt-4 text-sm text-gray-400">
+                    <a href="{{ path('app_login') }}" class="text-red-400 underline hover:text-red-300">Connectez-vous</a>
+                    pour laisser un avis sur ce jeu.
+                </p>
+            {% endif %}
+
+            <div class="mt-6 space-y-4">
+                {% for review in game.reviews %}
+                    <article class="p-4 rounded-xl bg-gray-800/60 border border-white/10">
+                        <div class="flex items-center justify-between text-xs text-gray-400">
+                            <span class="font-semibold text-white">{{ review.author.email }}</span>
+                            <span>
+                                <strong class="text-yellow-400">{{ review.rating }}/5</strong>
+                                • Le {{ review.createdAt|date('d/m/Y à H:i') }}
+                            </span>
+                        </div>
+                        <p class="mt-2 text-sm leading-relaxed text-gray-300">
+                            {{ review.commentaire }}
+                        </p>
+                    </article>
+                {% else %}
+                    <p class="text-sm text-gray-400">Aucun avis pour le moment. Soyez le premier à donner le vôtre !</p>
+                {% endfor %}
             </div>
         </div>
     </div>
